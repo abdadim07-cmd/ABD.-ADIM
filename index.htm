@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asesmen Sejarah SMA - Benar atau Salah</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen flex flex-col justify-between">
+
+    <!-- Header -->
+    <header class="bg-amber-800 text-white shadow-md py-4 px-6">
+        <div class="max-w-3xl mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold">Asesmen Sejarah SMA</h1>
+                <p class="text-amber-200 text-sm">Evaluasi Pemahaman Sejarah Indonesia & Dunia (30 Soal)</p>
+            </div>
+            <span id="timer-badge" class="hidden bg-amber-950 px-3 py-1 rounded-full text-sm font-mono border border-amber-600">
+                Soal: <span id="progress-text">1/30</span>
+            </span>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-3xl w-full mx-auto p-4 md:p-6 flex-grow">
+
+        <!-- 1. Layar Identitas Siswa -->
+        <section id="intro-screen" class="bg-white rounded-xl shadow-md p-6 md:p-8 fade-in">
+            <h2 class="text-xl font-bold text-amber-900 mb-2">Petunjuk Pengerjaan</h2>
+            <ul class="list-disc list-inside text-gray-600 text-sm space-y-1 mb-6">
+                <li>Terdapat <strong>30 pernyataan sejarah</strong> yang harus Anda tentukan nilai kebenarannya (<strong>Benar</strong> atau <strong>Salah</strong>).</li>
+                <li>Setiap soal bernilai poin yang sama (Skor maksimal: 100).</li>
+                <li>Setelah selesai, nilai, pembahasan lengkap, dan rekap jawaban akan ditampilkan serta dikirimkan ke guru.</li>
+            </ul>
+
+            <form id="student-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Nama Lengkap Siswa *</label>
+                    <input type="text" id="student-name" required placeholder="Contoh: Budi Santoso"
+                        class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-600">
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Kelas *</label>
+                        <input type="text" id="student-class" required placeholder="Contoh: XI IPS 2 / XI-F"
+                            class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-600">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Nomor Absen / NISN *</label>
+                        <input type="text" id="student-id" required placeholder="Contoh: 08 / 0071234567"
+                            class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-600">
+                    </div>
+                </div>
+                <button type="submit"
+                    class="w-full bg-amber-700 hover:bg-amber-800 text-white font-bold py-3 rounded-lg transition shadow">
+                    Mulai Mengerjakan Asesmen
+                </button>
+            </form>
+        </section>
+
+        <!-- 2. Layar Kuis Interaktif -->
+        <section id="quiz-screen" class="hidden bg-white rounded-xl shadow-md p-6 md:p-8 fade-in">
+            <!-- Progress Bar -->
+            <div class="w-full bg-gray-200 rounded-full h-2.5 mb-6">
+                <div id="progress-bar" class="bg-amber-600 h-2.5 rounded-full transition-all duration-300" style="width: 3.33%"></div>
+            </div>
+
+            <div class="mb-2 text-xs font-bold uppercase tracking-wider text-amber-700" id="question-category">Kategori</div>
+            <div class="text-lg md:text-xl font-medium text-gray-900 mb-8 leading-relaxed" id="question-text">
+                Memuat pertanyaan...
+            </div>
+
+            <!-- Tombol Benar / Salah -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                <button type="button" onclick="selectAnswer(true)" id="btn-true"
+                    class="option-btn border-2 border-gray-300 hover:border-emerald-600 hover:bg-emerald-50 py-4 px-6 rounded-xl font-bold text-lg text-gray-700 transition flex items-center justify-center gap-2">
+                    <span class="text-emerald-600 text-xl">✔</span> BENAR
+                </button>
+                <button type="button" onclick="selectAnswer(false)" id="btn-false"
+                    class="option-btn border-2 border-gray-300 hover:border-rose-600 hover:bg-rose-50 py-4 px-6 rounded-xl font-bold text-lg text-gray-700 transition flex items-center justify-center gap-2">
+                    <span class="text-rose-600 text-xl">✘</span> SALAH
+                </button>
+            </div>
+
+            <!-- Navigasi Soal -->
+            <div class="flex justify-between items-center pt-4 border-t">
+                <button type="button" id="prev-btn" onclick="prevQuestion()"
+                    class="px-4 py-2 text-sm font-semibold text-gray-600 hover:text-gray-900 disabled:opacity-30">
+                    ← Sebelumnya
+                </button>
+                <div class="flex gap-2">
+                    <button type="button" id="next-btn" onclick="nextQuestion()"
+                        class="bg-amber-700 hover:bg-amber-800 text-white px-6 py-2 rounded-lg text-sm font-semibold transition">
+                        Selanjutnya →
+                    </button>
+                    <button type="button" id="submit-quiz-btn" onclick="finishQuiz()"
+                        class="hidden bg-emerald-700 hover:bg-emerald-800 text-white px-6 py-2 rounded-lg text-sm font-bold transition shadow">
+                        Selesai & Kirim Nilai
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigasi Nomor Cepat -->
+            <div class="mt-6 pt-4 border-t">
+                <p class="text-xs text-gray-500 mb-2">Navigasi Nomor Soal:</p>
+                <div id="question-dots" class="flex flex-wrap gap-1.5"></div>
+            </div>
+        </section>
+
+        <!-- 3. Layar Hasil & Pembahasan -->
+        <section id="result-screen" class="hidden space-y-6 fade-in">
+            <div class="bg-white rounded-xl shadow-md p-6 md:p-8 text-center">
+                <h2 class="text-2xl font-bold text-gray-900 mb-1">Hasil Asesmen Sejarah</h2>
+                <p id="result-student-info" class="text-gray-600 text-sm mb-6"></p>
+
+                <div class="inline-block bg-amber-50 border-2 border-amber-600 rounded-2xl px-8 py-4 mb-4">
+                    <div class="text-xs uppercase font-bold text-amber-800">Skor Akhir</div>
+                    <div id="final-score" class="text-5xl font-extrabold text-amber-700 my-1">0</div>
+                    <div id="correct-count" class="text-sm text-gray-600">Benar 0 dari 30 soal</div>
+                </div>
+
+                <!-- Status Pengiriman Email -->
+                <div id="email-status" class="max-w-md mx-auto mt-4 p-3 rounded-lg text-sm bg-blue-50 text-blue-800 border border-blue-200">
+                    Sedang mengirimkan laporan hasil ke email guru...
+                </div>
+            </div>
+
+            <!-- Kunci Jawaban & Penjelasan -->
+            <div class="bg-white rounded-xl shadow-md p-6 md:p-8">
+                <h3 class="text-lg font-bold text-amber-900 mb-4 border-b pb-2">Pembahasan Lengkap (30 Soal)</h3>
+                <div id="review-container" class="space-y-4"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="text-center text-xs text-gray-500 py-4">
+        Media Evaluasi Pembelajaran Sejarah SMA • Terintegrasi GitHub Pages
+    </footer>
+
+    <script>
+        // =========================================================================
+        // PENGATURAN EMAIL GURU (WAJIB DIISI DENGAN URL ENDPOINT FORMSPREE ANDA)
+        // =========================================================================
+        const FORMSPREE_ENDPOINT = "GANTI_DENGAN_ENDPOINT_FORMSPREE_ANDA";
+        const TEACHER_EMAIL_BACKUP = "emailanda@gmail.com"; // Email cadangan jika Formspree belum diisi
+
+        // =========================================================================
+        // BANK SOAL SEJARAH SMA (30 SOAL BENAR / SALAH + PENJELASAN)
+        // =========================================================================
+        const questions = [
+            {
+                category: "Kerajaan Hindu-Buddha",
+                text: "Prasasti Yupa yang ditemukan di Kalimantan Timur menggunakan huruf Pallawa dan bahasa Sanskerta serta menjadi bukti berdirinya Kerajaan Kutai sebagai kerajaan Hindu tertua di Indonesia.",
+                answer: true,
+                explanation: "BENAR. Tujuh buah Prasasti Yupa bertuliskan huruf Pallawa dan bahasa Sanskerta dari abad ke-4 Masehi membuktikan keberadaan Kerajaan Kutai Martadipura di tepi Sungai Mahakam."
+            },
+            {
+                category: "Kerajaan Hindu-Buddha",
+                text: "Kerajaan Sriwijaya mencapai puncak kejayaan pada masa pemerintahan Raja Balaputradewa dan dikenal sebagai kerajaan agraris yang berpusat di pedalaman Jawa Tengah.",
+                answer: false,
+                explanation: "SALAH. Sriwijaya memang berjaya pada masa Raja Balaputradewa, tetapi Sriwijaya merupakan kerajaan maritim (bukan agraris) yang berpusat di Sumatera Selatan dan menguasai jalur perdagangan Selat Malaka."
+            },
+            {
+                category: "Kerajaan Hindu-Buddha",
+                text: "Sumpah Palapa yang diucapkan oleh Mahapatih Gajah Mada bertujuan untuk mempersatukan wilayah Nusantara di bawah naungan Kerajaan Majapahit.",
+                answer: true,
+                explanation: "BENAR. Pada tahun 1336, Gajah Mada mengucapkan Sumpah Palapa saat diangkat menjadi Patih Amangkubhumi untuk menyatukan wilayah Nusantara."
+            },
+            {
+                category: "Kerajaan Islam",
+                text: "Menurut Teori Gujarat, agama Islam masuk ke Nusantara pada abad ke-13 Masehi dibawa oleh para pedagang dari Gujarat (India) yang dibuktikan dengan corak batu nisan Sultan Malik Al-Saleh.",
+                answer: true,
+                explanation: "BENAR. Teori Gujarat (didukung Snouck Hurgronje) menyatakan Islam masuk abad ke-13 melalui pedagang Gujarat, dibuktikan dengan kesamaan corak nisan Sultan Malik Al-Saleh di Samudera Pasai dengan nisan di Cambay, Gujarat."
+            },
+            {
+                category: "Kerajaan Islam",
+                text: "Kerajaan Demak merupakan kerajaan Islam pertama di Pulau Jawa yang didirikan oleh Sultan Agung Hanyokrokusumo.",
+                answer: false,
+                explanation: "SALAH. Kerajaan Demak adalah kerajaan Islam pertama di Jawa, namun pendirinya adalah Raden Patah (bukan Sultan Agung). Sultan Agung adalah raja terbesar Kerajaan Mataram Islam."
+            },
+            {
+                category: "Kerajaan Islam",
+                text: "Perjanjian Giyanti pada tahun 1755 membagi wilayah Kerajaan Mataram Islam menjadi dua bagian, yaitu Kasunanan Surakarta dan Kesultanan Yogyakarta.",
+                answer: true,
+                explanation: "BENAR. Perjanjian Giyanti (13 Februari 1755) merupakan politik adu domba VOC yang memecah Mataram menjadi Kasunanan Surakarta (Pakubuwono III) dan Kesultanan Yogyakarta (Pangeran Mangkubumi / Hamengkubuwono I)."
+            },
+            {
+                category: "Kolonialisme Barat",
+                text: "VOC dibubarkan secara resmi oleh pemerintah Belanda pada 31 Desember 1799 terutama karena merajalelanya praktik korupsi di kalangan pegawainya dan beban utang yang menumpuk.",
+                answer: true,
+                explanation: "BENAR. Korupsi internal, biaya perang yang tinggi, dan persaingan dagang membuat VOC bangkrut sehingga dibubarkan pada 31 Desember 1799."
+            },
+            {
+                category: "Kolonialisme Barat",
+                text: "Sistem Tanam Paksa (Cultuurstelsel) yang diterapkan di Hindia Belanda pada tahun 1830 digagas oleh Gubernur Jenderal Herman Willem Daendels.",
+                answer: false,
+                explanation: "SALAH. Sistem Tanam Paksa digagas oleh Johannes van den Bosch untuk mengisi kas negara Belanda yang kosong akibat Perang Diponegoro dan Perang Kemerdekaan Belgia. Daendels terkenal dengan pembangunan Jalan Raya Pos."
+            },
+            {
+                category: "Pergerakan Nasional",
+                text: "Politik Etis (Politik Balas Budi) yang diusulkan oleh Conrad Theodore van Deventer terdiri dari tiga program utama, yaitu Irigasi, Edukasi, dan Emigrasi.",
+                answer: true,
+                explanation: "BENAR. Trias Van Deventer meliputi Irigasi (pengairan), Edukasi (pendidikan), dan Emigrasi/Transmigrasi (perpindahan penduduk)."
+            },
+            {
+                category: "Pergerakan Nasional",
+                text: "Berdirinya organisasi Budi Utomo pada tanggal 20 Mei 1908 diperingati bangsa Indonesia sebagai Hari Sumpah Pemuda.",
+                answer: false,
+                explanation: "SALAH. Tanggal 20 Mei 1908 diperingati sebagai Hari Kebangkitan Nasional, sedangkan Hari Sumpah Pemuda diperingati setiap 28 Oktober."
+            },
+            {
+                category: "Pergerakan Nasional",
+                text: "Lagu kebangsaan 'Indonesia Raya' ciptaan Wage Rudolf Supratman pertama kali diperdengarkan secara instrumental di depan umum pada Kongres Pemuda II tanggal 28 Oktober 1928.",
+                answer: true,
+                explanation: "BENAR. W.R. Supratman memperdengarkan lagu Indonesia Raya menggunakan biola pada penutupan Kongres Pemuda II di Batavia tanggal 28 Oktober 1928."
+            },
+            {
+                category: "Pendudukan Jepang",
+                text: "Salah satu dampak positif kebijakan masa pendudukan Jepang bagi bangsa Indonesia adalah diperbolehkannya penggunaan Bahasa Indonesia secara luas sebagai bahasa pengantar di sekolah dan kantor pemerintahan.",
+                answer: true,
+                explanation: "BENAR. Jepang melarang penggunaan bahasa Belanda dan mewajibkan bahasa Jepang serta bahasa Indonesia, sehingga bahasa Indonesia berkembang pesat sebagai bahasa persatuan."
+            },
+            {
+                category: "Proklamasi Kemerdekaan",
+                text: "Peristiwa Rengasdengklok pada 16 Agustus 1945 terjadi karena perbedaan pendapat antara golongan tua dan golongan muda mengenai waktu pelaksanaan proklamasi kemerdekaan Indonesia.",
+                answer: true,
+                explanation: "BENAR. Golongan muda mendesak agar proklamasi segera dilaksanakan tanpa menunggu janji Jepang melalui PPKI, sehingga mereka mengamankan Soekarno dan Hatta ke Rengasdengklok."
+            },
+            {
+                category: "Proklamasi Kemerdekaan",
+                text: "Naskah Proklamasi Kemerdekaan Indonesia dirumuskan di rumah Laksamana Tadashi Maeda dan diketik oleh Ahmad Soebardjo.",
+                answer: false,
+                explanation: "SALAH. Naskah proklamasi memang dirumuskan di rumah Laksamana Maeda, tetapi yang mengetik naskah autentiknya adalah Sayuti Melik (bukan Ahmad Soebardjo)."
+            },
+            {
+                category: "Awal Kemerdekaan",
+                text: "Pada sidang PPKI pertama tanggal 18 Agustus 1945, ditetapkan pengesahan UUD 1945 serta pemilihan Ir. Soekarno sebagai Presiden dan Drs. Mohammad Hatta sebagai Wakil Presiden.",
+                answer: true,
+                explanation: "BENAR. Sidang PPKI 18 Agustus 1945 menghasilkan tiga keputusan utama: mengesahkan UUD 1945, memilih Soekarno-Hatta sebagai Presiden dan Wapres, serta membentuk Komite Nasional."
+            },
+            {
+                category: "Perjuangan Mempertahankan Kemerdekaan",
+                text: "Pertempuran 10 November 1945 di Surabaya dipicu oleh ultimatum tentara Sekutu (Inggris) setelah tewasnya Brigadir Jenderal A.W.S. Mallaby.",
+                answer: true,
+                explanation: "BENAR. Tewasnya Brigjen Mallaby membuat Mayor Jenderal E.C. Mansergh mengeluarkan ultimatum agar rakyat Surabaya menyerahkan senjata paling lambat 10 November 1945 pukul 06.00 pagi."
+            },
+            {
+                category: "Perjuangan Mempertahankan Kemerdekaan",
+                text: "Hasil Perjanjian Linggarjati menyatakan bahwa Belanda mengakui secara de facto wilayah Republik Indonesia yang meliputi Sumatera, Jawa, dan Kalimantan.",
+                answer: false,
+                explanation: "SALAH. Dalam Perjanjian Linggarjati (1947), Belanda hanya mengakui wilayah de facto RI atas Jawa, Sumatera, dan Madura (bukan Kalimantan)."
+            },
+            {
+                category: "Perjuangan Mempertahankan Kemerdekaan",
+                text: "Ketika ibu kota Yogyakarta jatuh ke tangan Belanda saat Agresi Militer Belanda II (Desember 1948), pemerintahan dilanjutkan oleh Pemerintahan Darurat Republik Indonesia (PDRI) di Bukittinggi yang dipimpin oleh Syafruddin Prawiranegara.",
+                answer: true,
+                explanation: "BENAR. Sebelum ditawan Belanda, Presiden Soekarno mengirim mandat melalui radiogram kepada Mr. Syafruddin Prawiranegara untuk membentuk PDRI di Bukittinggi, Sumatera Barat."
+            },
+            {
+                category: "Perjuangan Mempertahankan Kemerdekaan",
+                text: "Melalui Konferensi Meja Bundar (KMB) di Den Haag tahun 1949, Belanda mengakui kedaulatan Indonesia dalam bentuk Negara Kesatuan Republik Indonesia (NKRI).",
+                answer: false,
+                explanation: "SALAH. Hasil KMB (27 Desember 1949) adalah penyerahan kedaulatan kepada Republik Indonesia Serikat (RIS), bukan langsung berbentuk NKRI. Indonesia baru kembali ke NKRI pada 17 Agustus 1950."
+            },
+            {
+                category: "Demokrasi Terpimpin",
+                text: "Dekrit Presiden 5 Juli 1959 dikeluarkan oleh Presiden Soekarno karena Badan Konstituante gagal menyusun undang-undang dasar baru pengganti UUDS 1950.",
+                answer: true,
+                explanation: "BENAR. Kegagalan Konstituante menetapkan UUD baru memicu krisis politik sehingga Presiden Soekarno mengeluarkan Dekrit 5 Juli 1959 untuk kembali ke UUD 1945."
+            },
+            {
+                category: "Politik Luar Negeri",
+                text: "Konferensi Asia Afrika (KAA) yang diselenggarakan di Bandung pada April 1955 menghasilkan sepuluh prinsip perdamaian dunia yang dikenal sebagai Dasasila Bandung.",
+                answer: true,
+                explanation: "BENAR. KAA 1955 di Gedung Merdeka Bandung melahirkan Dasasila Bandung yang menjadi tonggak solidaritas negara-negara berkembang."
+            },
+            {
+                category: "Orde Baru",
+                text: "Surat Perintah Sebelas Maret (Supersemar) tahun 1966 diberikan oleh Presiden Soekarno kepada Letjen Soeharto untuk memulihkan keamanan dan ketertiban pasca peristiwa G30S/PKI.",
+                answer: true,
+                explanation: "BENAR. Supersemar ditandatangani pada 11 Maret 1966 untuk memberi mandat kepada Letjen Soeharto mengambil langkah pemulihan keamanan negara."
+            },
+            {
+                category: "Reformasi",
+                text: "Era Reformasi di Indonesia dimulai setelah Presiden Soeharto menyatakan mengundurkan diri dari jabatannya pada tanggal 21 Mei 1998 dan digantikan oleh Wakil Presiden B.J. Habibie.",
+                answer: true,
+                explanation: "BENAR. Gelombang demonstrasi mahasiswa dan krisis moneter 1998 berujung pada pengunduran diri Presiden Soeharto pada 21 Mei 1998 dan pelantikan B.J. Habibie sebagai Presiden ke-3 RI."
+            },
+            {
+                category: "Peradaban Kuno Dunia",
+                text: "Peradaban Mesir Kuno berkembang subur di lembah Sungai Tigris dan Eufrat serta mengenal sistem tulisan paku (Cuneiform).",
+                answer: false,
+                explanation: "SALAH. Sungai Tigris-Eufrat dan tulisan paku adalah ciri Peradaban Mesopotamia. Peradaban Mesir Kuno berkembang di lembah Sungai Nil dengan tulisan Hieroglif."
+            },
+            {
+                category: "Sejarah Dunia Modern",
+                text: "Revolusi Industri pertama kali dimulai di negara Inggris pada pertengahan abad ke-18 yang ditandai dengan penemuan mesin uap oleh James Watt.",
+                answer: true,
+                explanation: "BENAR. Inggris menjadi pelopor Revolusi Industri berkat stabilitas politik, kekayaan batu bara/bijih besi, dan penyempurnaan mesin uap oleh James Watt."
+            },
+            {
+                category: "Sejarah Dunia Modern",
+                text: "Revolusi Prancis pada tahun 1789 meletus sebagai bentuk perlawanan rakyat terhadap pemerintahan monarki absolut Raja Louis XVI dengan semboyan Liberté, Égalité, Fraternité.",
+                answer: true,
+                explanation: "BENAR. Ketidakadilan sistem feodal dan krisis keuangan memicu rakyat menyerbu Penjara Bastille pada 14 Juli 1789 dengan semboyan Kebebasan, Kesetaraan, dan Persaudaraan."
+            },
+            {
+                category: "Perang Dunia I",
+                text: "Sebab khusus meletusnya Perang Dunia I pada tahun 1914 adalah terbunuhnya Putra Mahkota Austria-Hongaria, Archduke Franz Ferdinand, di Sarajevo.",
+                answer: true,
+                explanation: "BENAR. Pembunuhan Franz Ferdinand pada 28 Juni 1914 oleh Gavrilo Princip memicu pernyataan perang Austria-Hongaria terhadap Serbia yang menyeret aliansi besar Eropa."
+            },
+            {
+                category: "Perang Dunia II",
+                text: "Keterlibatan Amerika Serikat secara langsung dalam Perang Dunia II di kawasan Asia Pasifik dimulai setelah Jepang menyerang pangkalan armada laut AS di Pearl Harbor, Hawaii, pada Desember 1941.",
+                answer: true,
+                explanation: "BENAR. Serangan mendadak Jepang ke Pearl Harbor pada 7 Desember 1941 mendorong Amerika Serikat menyatakan perang terhadap Jepang dan Blok Poros."
+            },
+            {
+                category: "Perang Dunia II",
+                text: "Jepang menyerah tanpa syarat kepada Sekutu pada 15 Agustus 1945 setelah kota Tokyo dan Osaka dijatuhi bom atom oleh Amerika Serikat.",
+                answer: false,
+                explanation: "SALAH. Dua kota di Jepang yang dijatuhi bom atom oleh Amerika Serikat adalah Hiroshima (6 Agustus 1945) dan Nagasaki (9 Agustus 1945), bukan Tokyo dan Osaka."
+            },
+            {
+                category: "Perang Dingin",
+                text: "Runtuhnya Tembok Berlin pada tahun 1989 dan bubarnya Uni Soviet pada tahun 1991 menandai berakhirnya era Perang Dingin antara Blok Barat dan Blok Timur.",
+                answer: true,
+                explanation: "BENAR. Runtuhnya Tembok Berlin (November 1989) menyatukan kembali Jerman dan menjadi simbol berakhirnya ketegangan Perang Dingin antara AS dan Uni Soviet."
+            }
+        ];
+
+        // =========================================================================
+        // LOGIKA APLIKASI ASESMEN
+        // =========================================================================
+        let currentIndex = 0;
+        let userAnswers = new Array(questions.length).fill(null);
+        let studentData = { name: "", className: "", id: "" };
+
+        document.getElementById("student-form").addEventListener("submit", function(e) {
+            e.preventDefault();
+            studentData.name = document.getElementById("student-name").value.trim();
+            studentData.className = document.getElementById("student-class").value.trim();
+            studentData.id = document.getElementById("student-id").value.trim();
+
+            document.getElementById("intro-screen").classList.add("hidden");
+            document.getElementById("quiz-screen").classList.remove("hidden");
+            document.getElementById("timer-badge").classList.remove("hidden");
+
+            renderDots();
+            loadQuestion(0);
+        });
+
+        function renderDots() {
+            const dotsContainer = document.getElementById("question-dots");
+            dotsContainer.innerHTML = "";
+            questions.forEach((_, idx) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.textContent = idx + 1;
+                btn.className = "w-7 h-7 text-xs font-bold rounded border transition ";
+                if (idx === currentIndex) {
+                    btn.className += "ring-2 ring-amber-600 border-amber-700 bg-amber-100 text-amber-900";
+                } else if (userAnswers[idx] !== null) {
+                    btn.className += "bg-amber-700 text-white border-amber-700";
+                } else {
+                    btn.className += "bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200";
+                }
+                btn.onclick = () => loadQuestion(idx);
+                dotsContainer.appendChild(btn);
+            });
+        }
+
+        function loadQuestion(index) {
+            currentIndex = index;
+            const q = questions[index];
+
+            document.getElementById("progress-text").textContent = `${index + 1}/${questions.length}`;
+            document.getElementById("progress-bar").style.width = `${((index + 1) / questions.length) * 100}%`;
+            document.getElementById("question-category").textContent = `Soal ${index + 1} • ${q.category}`;
+            document.getElementById("question-text").textContent = q.text;
+
+            // Reset gaya tombol Benar / Salah
+            const btnTrue = document.getElementById("btn-true");
+            const btnFalse = document.getElementById("btn-false");
+            btnTrue.className = "option-btn border-2 py-4 px-6 rounded-xl font-bold text-lg transition flex items-center justify-center gap-2 " +
+                (userAnswers[index] === true ? "border-emerald-600 bg-emerald-100 text-emerald-900 shadow-inner" : "border-gray-300 hover:border-emerald-600 hover:bg-emerald-50 text-gray-700");
+
+            btnFalse.className = "option-btn border-2 py-4 px-6 rounded-xl font-bold text-lg transition flex items-center justify-center gap-2 " +
+                (userAnswers[index] === false ? "border-rose-600 bg-rose-100 text-rose-900 shadow-inner" : "border-gray-300 hover:border-rose-600 hover:bg-rose-50 text-gray-700");
+
+            // Atur tombol navigasi
+            document.getElementById("prev-btn").disabled = (index === 0);
+            if (index === questions.length - 1) {
+                document.getElementById("next-btn").classList.add("hidden");
+                document.getElementById("submit-quiz-btn").classList.remove("hidden");
+            } else {
+                document.getElementById("next-btn").classList.remove("hidden");
+                document.getElementById("submit-quiz-btn").classList.add("hidden");
+            }
+
+            renderDots();
+        }
+
+        function selectAnswer(val) {
+            userAnswers[currentIndex] = val;
+            loadQuestion(currentIndex);
+            // Otomatis lanjut ke soal berikutnya setelah jeda singkat jika bukan soal terakhir
+            if (currentIndex < questions.length - 1) {
+                setTimeout(() => loadQuestion(currentIndex + 1), 220);
+            }
+        }
+
+        function prevQuestion() {
+            if (currentIndex > 0) loadQuestion(currentIndex - 1);
+        }
+
+        function nextQuestion() {
+            if (currentIndex < questions.length - 1) loadQuestion(currentIndex + 1);
+        }
+
+        function finishQuiz() {
+            const unanswered = userAnswers.filter(a => a === null).length;
+            if (unanswered > 0) {
+                const confirmSubmit = confirm(`Masih ada ${unanswered} soal yang belum dijawab. Yakin ingin mengumpulkan sekarang?`);
+                if (!confirmSubmit) return;
+            }
+
+            document.getElementById("quiz-screen").classList.add("hidden");
+            document.getElementById("timer-badge").classList.add("hidden");
+            document.getElementById("result-screen").classList.remove("hidden");
+
+            let correctCount = 0;
+            let detailRekap = [];
+            const reviewContainer = document.getElementById("review-container");
+            reviewContainer.innerHTML = "";
+
+            questions.forEach((q, idx) => {
+                const userAns = userAnswers[idx];
+                const isCorrect = (userAns === q.answer);
+                if (isCorrect) correctCount++;
+
+                const userText = userAns === null ? "Tidak Dijawab" : (userAns ? "BENAR" : "SALAH");
+                const keyText = q.answer ? "BENAR" : "SALAH";
+                detailRekap.push(`No.${idx + 1}: Jawab=${userText} (Kunci=${keyText}) [${isCorrect ? "BENAR" : "SALAH"}]`);
+
+                // Render kartu pembahasan
+                const card = document.createElement("div");
+                card.className = `p-4 rounded-lg border-l-4 ${isCorrect ? "bg-emerald-50 border-emerald-600" : "bg-rose-50 border-rose-600"}`;
+                card.innerHTML = `
+                    <div class="flex justify-between items-start gap-2 mb-1">
+                        <span class="font-bold text-sm text-gray-800">Soal ${idx + 1} (${q.category})</span>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded ${isCorrect ? "bg-emerald-200 text-emerald-900" : "bg-rose-200 text-rose-900"}">
+                            ${isCorrect ? "✔ Tepat" : "✘ Kurang Tepat"}
+                        </span>
+                    </div>
+                    <p class="text-sm text-gray-800 mb-2">${q.text}</p>
+                    <div class="text-xs text-gray-700 mb-2">
+                        Jawaban Anda: <strong>${userText}</strong> | Kunci Jawaban: <strong>${keyText}</strong>
+                    </div>
+                    <div class="text-xs bg-white/80 p-2.5 rounded text-gray-700 border border-gray-200">
+                        <strong>Penjelasan:</strong> ${q.explanation}
+                    </div>
+                `;
+                reviewContainer.appendChild(card);
+            });
+
+            const finalScore = Math.round((correctCount / questions.length) * 100);
+            document.getElementById("result-student-info").textContent =
+                `${studentData.name} • Kelas: ${studentData.className} • No/NISN: ${studentData.id}`;
+            document.getElementById("final-score").textContent = finalScore;
+            document.getElementById("correct-count").textContent = `Benar ${correctCount} dari ${questions.length} soal`;
+
+            // Kirim hasil ke email guru
+            sendResultToEmail(finalScore, correctCount, detailRekap.join("\n"));
+        }
+
+        async function sendResultToEmail(score, correctCount, detailString) {
+            const statusBox = document.getElementById("email-status");
+
+            if (!FORMSPREE_ENDPOINT || FORMSPREE_ENDPOINT.includes("GANTI_DENGAN")) {
+                statusBox.className = "max-w-md mx-auto mt-4 p-3 rounded-lg text-sm bg-amber-50 text-amber-900 border border-amber-300";
+                statusBox.innerHTML = `Endpoint Formspree belum diatur. <a href="mailto:${TEACHER_EMAIL_BACKUP}?subject=Hasil Asesmen Sejarah - ${encodeURIComponent(studentData.name)}&body=${encodeURIComponent(`Nama: ${studentData.name}\nKelas: ${studentData.className}\nNISN/Absen: ${studentData.id}\nSkor: ${score} (Benar ${correctCount}/30)` )}" class="underline font-bold">Klik di sini untuk kirim via Aplikasi Email</a>.`;
+                return;
+            }
+
+            try {
+                const response = await fetch(FORMSPREE_ENDPOINT, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                    body: JSON.stringify({
+                        _subject: `Nilai Asesmen Sejarah: ${studentData.name} (${studentData.className}) - Skor ${score}`,
+                        Nama_Siswa: studentData.name,
+                        Kelas: studentData.className,
+                        NISN_Absen: studentData.id,
+                        Skor_Akhir: score,
+                        Jumlah_Benar: `${correctCount} dari ${questions.length}`,
+                        Waktu_Selesai: new Date().toLocaleString("id-ID"),
+                        Rincian_Jawaban: detailString
+                    })
+                });
+
+                if (response.ok) {
+                    statusBox.className = "max-w-md mx-auto mt-4 p-3 rounded-lg text-sm bg-emerald-50 text-emerald-800 border border-emerald-300 font-semibold";
+                    statusBox.textContent = "✔ Laporan nilai dan rincian jawaban berhasil terkirim ke email guru!";
+                } else {
+                    throw new Error("Gagal mengirim");
+                }
+            } catch (error) {
+                statusBox.className = "max-w-md mx-auto mt-4 p-3 rounded-lg text-sm bg-rose-50 text-rose-800 border border-rose-300";
+                statusBox.textContent = "⚠ Gagal mengirim otomatis ke server. Silakan tangkap layar (screenshot) nilai ini dan kirimkan ke guru.";
+            }
+        }
+    </script>
+</body>
+</html>
